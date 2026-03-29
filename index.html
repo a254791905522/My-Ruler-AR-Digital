@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Ruler AR Digital – AR Measure Rooms & Objects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #0a0e1a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 188, 212, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 188, 212, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb.orb1 {
+            width: 500px;
+            height: 500px;
+            background: rgba(0, 188, 212, 0.12);
+            top: -10%;
+            left: -5%;
+        }
+
+        .glow-orb.orb2 {
+            width: 400px;
+            height: 400px;
+            background: rgba(33, 150, 243, 0.08);
+            bottom: -10%;
+            right: -5%;
+        }
+
+        .glow-orb.orb3 {
+            width: 300px;
+            height: 300px;
+            background: rgba(0, 230, 118, 0.06);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes ruler-slide {
+            0% { transform: translateX(-100%) scaleX(0.8); opacity: 0; }
+            20% { opacity: 0.15; }
+            80% { opacity: 0.15; }
+            100% { transform: translateX(100vw) scaleX(0.8); opacity: 0; }
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        .measure-lines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .measure-lines::before,
+        .measure-lines::after {
+            content: '';
+            position: absolute;
+            height: 1px;
+            width: 120px;
+            background: linear-gradient(to right, transparent, rgba(0, 188, 212, 0.5), transparent);
+            animation: ruler-slide 6s linear infinite;
+        }
+
+        .measure-lines::before {
+            top: 30%;
+            animation-delay: 0s;
+        }
+
+        .measure-lines::after {
+            top: 72%;
+            animation-delay: 3s;
+        }
+
+        .container {
+            background: rgba(13, 18, 36, 0.92);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border-radius: 24px;
+            border: 1px solid rgba(0, 188, 212, 0.15);
+            box-shadow:
+                0 32px 64px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.03),
+                inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            max-width: 680px;
+            width: 100%;
+            padding: 52px 48px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.4s;
+        }
+
+        .container:hover {
+            transform: translateY(-3px);
+            box-shadow:
+                0 36px 72px rgba(0, 0, 0, 0.6),
+                0 0 60px rgba(0, 188, 212, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .app-icon {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 52px;
+            background: linear-gradient(145deg, #00bcd4 0%, #2196f3 50%, #00e676 100%);
+            border-radius: 26px;
+            box-shadow:
+                0 16px 40px rgba(0, 188, 212, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.25),
+                inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            position: relative;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .app-icon::after {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 30px;
+            border: 1px solid rgba(0, 188, 212, 0.25);
+            animation: pulse-ring 3s ease-out infinite;
+        }
+
+        .app-icon:hover {
+            transform: scale(1.08) rotateY(5deg);
+        }
+
+        h1 {
+            color: #e8edf5;
+            font-size: 2.2em;
+            margin-bottom: 8px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        h1 .highlight {
+            background: linear-gradient(135deg, #00bcd4, #00e676);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            color: #00bcd4;
+            font-size: 1.2em;
+            margin-bottom: 28px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .info-badges {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(0, 188, 212, 0.08);
+            border: 1px solid rgba(0, 188, 212, 0.2);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.82em;
+            color: #80deea;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .description {
+            color: #8892a8;
+            line-height: 1.9;
+            font-size: 1.05em;
+            margin-bottom: 32px;
+            text-align: left;
+        }
+
+        .description strong {
+            color: #c5cee0;
+            font-weight: 700;
+        }
+
+        .features {
+            text-align: left;
+            margin-bottom: 10px;
+        }
+
+        .feature-section {
+            margin-bottom: 24px;
+        }
+
+        .feature-section h3 {
+            color: #e0e6f0;
+            margin-bottom: 14px;
+            font-size: 1.15em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .feature-section h3 .icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: rgba(0, 188, 212, 0.1);
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .feature-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .feature-section li {
+            color: #7e8a9e;
+            padding: 6px 0 6px 24px;
+            position: relative;
+            font-size: 0.98em;
+            line-height: 1.65;
+        }
+
+        .feature-section li::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 14px;
+            width: 6px;
+            height: 6px;
+            background: #00bcd4;
+            border-radius: 50%;
+            box-shadow: 0 0 6px rgba(0, 188, 212, 0.5);
+        }
+
+        .app-store-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #00bcd4 0%, #2196f3 100%);
+            color: #fff;
+            padding: 16px 36px;
+            border-radius: 16px;
+            text-decoration: none;
+            font-size: 1.12em;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0, 188, 212, 0.3);
+            letter-spacing: 0.3px;
+        }
+
+        .app-store-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 40px rgba(0, 188, 212, 0.4);
+            background: linear-gradient(135deg, #00e5ff 0%, #448aff 100%);
+            color: #fff;
+        }
+
+        .app-store-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .footer {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0, 188, 212, 0.12);
+            font-size: 0.9em;
+            color: #4a5568;
+        }
+
+        .footer a {
+            color: #00bcd4;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .footer a:hover {
+            color: #00e5ff;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 32px 22px;
+            }
+
+            h1 {
+                font-size: 1.7em;
+            }
+
+            .tagline {
+                font-size: 1em;
+            }
+
+            .app-icon {
+                width: 90px;
+                height: 90px;
+                font-size: 42px;
+                border-radius: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="grid-bg"></div>
+    <div class="glow-orb orb1"></div>
+    <div class="glow-orb orb2"></div>
+    <div class="glow-orb orb3"></div>
+    <div class="measure-lines"></div>
+
+    <div class="container">
+        <div class="app-icon">📐</div>
+        <h1>My Ruler <span class="highlight">AR Digital</span></h1>
+        <p class="tagline">AR Measure Rooms & Objects</p>
+
+        <div class="info-badges">
+            <span class="badge">✦ Free</span>
+            <span class="badge">📏 Utilities</span>
+            <span class="badge">📱 iOS 18.2+</span>
+            <span class="badge">🔒 Privacy First</span>
+        </div>
+
+        <div class="description">
+            <p><strong>Measure anything instantly with your camera.</strong> Point, tap, and get accurate dimensions for rooms, furniture, and packages — no physical ruler needed. Powered by advanced Apple ARKit technology, My Ruler AR Digital turns your iPhone into a professional measuring tool.</p>
+        </div>
+
+        <div class="features">
+            <div class="feature-section">
+                <h3><span class="icon">📐</span> Measure Anything, Anywhere</h3>
+                <ul>
+                    <li>Rooms & spaces — quickly measure wall lengths, ceiling heights, and floor dimensions</li>
+                    <li>Furniture — check if that new sofa fits before you buy it</li>
+                    <li>Packages & boxes — get exact dimensions for shipping labels</li>
+                    <li>Home improvement — plan renovations with precise measurements</li>
+                    <li>Interior design — measure windows, doors, and spaces with ease</li>
+                </ul>
+            </div>
+
+            <div class="feature-section">
+                <h3><span class="icon">⚡</span> Powerful Features</h3>
+                <ul>
+                    <li>Real-time AR measurement using your camera with live distance preview</li>
+                    <li>Multiple unit support: cm, m, in, ft — switch instantly</li>
+                    <li>Save & organize measurements with custom names and notes</li>
+                    <li>Full measurement history grouped by date with quick search</li>
+                </ul>
+            </div>
+
+            <div class="feature-section">
+                <h3><span class="icon">✨</span> Designed For You</h3>
+                <ul>
+                    <li>Beautiful dark and light mode with frosted glass panels</li>
+                    <li>Clean, intuitive interface — zero learning curve</li>
+                    <li>One-tap measurement — start, end, save in seconds</li>
+                    <li>Works on all ARKit-compatible iPhone, iPad, Mac & Vision devices</li>
+                </ul>
+            </div>
+        </div>
+
+        <a href="https://apps.apple.com/us/app/my-ruler-ar-digital/id6761084227?uo=4" class="app-store-btn" target="_blank" rel="noopener noreferrer">
+            Download on App Store
+        </a>
+
+        <div class="footer">
+            <p><a href="/privacy.html">Privacy Policy</a> &nbsp;·&nbsp; © My Ruler AR Digital</p>
+        </div>
+    </div>
+</body>
+
+</html>
